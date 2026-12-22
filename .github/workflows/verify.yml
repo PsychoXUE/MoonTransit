@@ -29,3 +29,13 @@ jobs:
           if (!(Test-Path MoonTransit.html)) { throw "Missing offline app" }
       - name: Validate fixed queries and report timings
         run: node benchmark.mjs
+      - name: Check README examples against the CLI
+        run: node docs/check-examples.mjs
+      - name: Package the offline demo
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v6
+        with:
+          name: MoonTransit-offline
+          path: MoonTransit.html
+          if-no-files-found: error
+          retention-days: 30
