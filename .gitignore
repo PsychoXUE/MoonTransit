@@ -1,0 +1,8 @@
+.tools/
+_build/
+target/
+.mooncakes/
+MoonTransit.html
+PLAN.md
+.env
+.env.*
