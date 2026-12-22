@@ -1,0 +1,17 @@
+<nav><button id="planner" aria-pressed="true">换乘查询</button><button id="atlas" aria-pressed="false">交通线路图</button></nav>
+<div id="mapPanel" hidden>
+<div class="mapbar">
+<button id="whole">地铁全网</button>
+<input id="lineQuery" list="services" placeholder="输入线路，如 B828、5号线" aria-label="查找线路">
+<datalist id="services"></datalist>
+<button id="showLine">查看线路</button>
+<select id="direction" aria-label="切换方向" hidden></select>
+</div>
+<div id="legend"></div>
+<div class="chart">
+<svg id="diagram" aria-label="交通线路示意图" role="group"></svg>
+<div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">－</button><button id="reset">复位</button></div>
+</div>
+<div id="stationInfo" aria-live="polite"></div>
+<div class="sub">按站序绘制，非地理比例。拖动平移，滚轮缩放。点击站点可设置起终点，点击线路可查看各站。公交按方向分别展示。</div>
+</div>

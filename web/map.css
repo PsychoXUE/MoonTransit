@@ -1,0 +1,25 @@
+nav,.mapbar,#legend,#stationInfo{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:15px}
+nav button,.mapbar button,#stationInfo button,.zoom button,#legend button,.openLine{background:#fff;color:#15473e;padding:8px 14px;border:1px solid #ccdbd2}
+nav [aria-pressed=true],#showLine,#stationInfo button.primary{background:#123934;color:white}
+#legend button{color:white;font-size:13px;font-weight:650;padding:4px 9px;border:none}
+.mapbar input,.mapbar select{margin:0;width:auto;padding:10px;max-width:100%;min-width:0}
+.mapbar input{flex:1;min-width:155px;max-width:360px}
+.chart{position:relative;border:1px solid #c7d7cd;border-radius:18px;overflow:hidden;background:radial-gradient(#dae5df .8px,transparent .9px) 0 0 / 20px 20px,#fff}
+#diagram{display:block;width:100%;height:clamp(410px,60vh,740px);touch-action:none;cursor:grab;user-select:none}
+#diagram:active{cursor:grabbing}
+#diagram text{font-family:"Microsoft YaHei",sans-serif;fill:#183a35;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+#diagram [data-stop],#diagram [data-line]{cursor:pointer}
+#diagram g:hover circle,#diagram g:focus circle,#diagram g.selected circle{fill:#c5ff6a;stroke:#122f2b}
+.zoom{display:flex;position:absolute;right:10px;bottom:10px;gap:4px}
+.zoom button{font-weight:bold;box-shadow:0 2px 5px #153e3220}
+#stationInfo{background:#e0ebe4;padding:12px 16px;border-radius:12px;margin:12px 0}
+#stationInfo b{font-size:17px}
+.openLine{padding:2px 8px;margin-left:8px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:650px){
+  #diagram{height:460px}
+  #legend{gap:5px}
+  #legend button{font-size:12px;padding:4px 7px}
+  .mapbar input{min-width:120px;font-size:14px}
+  .mapbar button{padding:9px}
+}

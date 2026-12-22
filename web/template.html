@@ -45,11 +45,11 @@ h2{margin:0;font-size:20px}
 .change{padding:8px 12px;background:#f2f6f1;border-radius:8px;font-size:14px;margin:10px 0}
 footer{padding:20px 0 32px;flex-wrap:wrap}
 @media(max-width:760px){.grid{grid-template-columns:100%}article{padding:18px}header{padding:16px 0}.logo{font-size:18px}.row{flex-wrap:wrap}h1{margin:16px 0}}
-</style>
+/*MAP_CSS*/</style>
 <header><div class="logo"><i></i>月行 MoonTransit</div><small>深圳 · 离线版</small></header>
 <main>
-<h1>深圳公共交通路线查询</h1>
-<div class="grid">
+<h1>深圳公共交通</h1>
+<!--MAP_PANEL--><div class="grid" id="planPanel">
 <div>
 <form id="search">
 <label>从哪里出发<input id="start" list="stations" value="罗湖" required></label>
@@ -120,6 +120,7 @@ function card(a,b,closed,baseline){
         item.append(el("i",""),el("span","",s));
         stops.append(item);
       }
+      const open=el("button","openLine","查看线路图");open.onclick=()=>showMap(line);track.firstChild.append(open);
       track.append(stops);box.append(track);rode=true;walked=false;
     }
     at=leg.dest;
@@ -147,4 +148,4 @@ $("bus").onclick=()=>demo("联创科技园二期","布吉","");
 $("isolate").onclick=()=>demo("罗湖","深圳北站","1号线");
 render();
 </script>
-</html>
+<script>/*MAP_JS*/</script></html>

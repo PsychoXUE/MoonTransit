@@ -11,7 +11,7 @@ try {
   if($LASTEXITCODE){throw 'MoonBit build failed'}
   $engine=Get-Content _build/js/release/build/moontransit.js -Raw
   if($engine -match '</script'){throw 'Unsafe inline script'}
-  (Get-Content web/template.html -Raw).Replace('/*MOON_ENGINE*/',$engine) | Set-Content MoonTransit.html -Encoding utf8NoBOM
+  (Get-Content web/template.html -Raw).Replace('<!--MAP_PANEL-->',(Get-Content web/map.html -Raw)).Replace('/*MAP_CSS*/',(Get-Content web/map.css -Raw)).Replace('/*MAP_JS*/',(Get-Content web/map.js -Raw)).Replace('/*MOON_ENGINE*/',$engine) | Set-Content MoonTransit.html -Encoding utf8NoBOM
 } finally {
   Pop-Location
   $env:MOON_HOME=$oldHome
