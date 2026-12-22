@@ -164,3 +164,13 @@ test "loop terminal uses final occurrence" {
   assert_eq(j.legs[0].end_idx, 4)
   assert_eq(j.hops, 1)
 }
+
+///|
+test "README reroute" {
+  let net = network()
+  let result = net.search("罗湖", "6号线", target="深圳北")
+  let trip = result["深圳北"]
+  assert_eq(trip.rides, 2)
+  assert_eq(trip.hops, 14)
+  assert_eq(trip.legs[0].dest, "会展中心")
+}
