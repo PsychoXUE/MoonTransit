@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/env",
+}
+
+import {
+  "moonbitlang/core/priority_queue",
+} for "wbtest"
+
+pkgtype(kind: "executable")
