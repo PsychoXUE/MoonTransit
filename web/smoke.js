@@ -22,8 +22,8 @@ try{verifyScreen();document.querySelector("h1").textContent="PASS · 8 项界面
 catch(err){document.querySelector("h1").textContent="FAIL "+err}
 function mapChecks(){
   $("atlas").click();
-  check(svg.querySelectorAll("g").length===351,"rail stations");
-  check(svg.querySelectorAll("polyline").length===16,"rail patterns");
+  check($("official").hostname==="www.szmc.net","official network");
+  check($("legend").children.length===rail.length,"rail patterns");
   check(!svg.innerHTML.includes("NaN"),"coordinates");
   $("lineQuery").value="B828";$("showLine").click();
   check(svg.querySelectorAll("g").length===3,"outbound");
@@ -32,7 +32,7 @@ function mapChecks(){
   svg.querySelector("circle").dispatchEvent(new MouseEvent("click",{bubbles:true}));
   $("stationInfo").querySelector("button").click();
   check($("start").value==="联创科技园二期","station");
-  $("atlas").click();$("plus").click();
+  $("atlas").click();$("legend").firstChild.click();$("plus").click();
   check(box[2]<initial[2],"zoom");$("reset").click();
   check(document.documentElement.scrollWidth<=innerWidth,"map overflow");
   $("whole").click();

@@ -24,11 +24,14 @@ jobs:
       - name: Build the offline viewer
         shell: pwsh
         run: |
+          foreach ($file in "city_local.mbt","bus.mbt","shenzhen.mbt","transfers.mbt","TRANSFERS.md") {
+            if (Test-Path $file) { throw "Local snapshot in CI" }
+          }
           ./build-web.ps1
           ./web/test.ps1
           if (!(Test-Path MoonTransit.html)) { throw "Missing offline app" }
       - name: Validate fixed queries and report timings
-        run: node benchmark.mjs
+        run: node benchmark.mjs --public
       - name: Check README examples against the CLI
         run: node docs/check-examples.mjs
       - name: Package the offline demo

@@ -1,0 +1,10 @@
+MoonTransit
+Copyright 2026 PsychoXUE and MoonTransit contributors
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+This project is independent of Shenzhen Metro and the Shenzhen municipal
+transport authorities. No third-party transit dataset, official map or
+trademark is licensed by this notice. See docs/DATA.md for input terms.
+
+The HTML build contains compiled portions of MoonBit Core
+(https://github.com/moonbitlang/core), licensed under Apache-2.0.

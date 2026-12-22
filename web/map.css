@@ -23,3 +23,9 @@ nav [aria-pressed=true],#showLine,#stationInfo button.primary{background:#123934
   .mapbar input{min-width:120px;font-size:14px}
   .mapbar button{padding:9px}
 }
+.official{background:#123934;color:white;padding:24px;border-radius:16px;margin-bottom:18px}
+.official strong{font-size:22px}
+.official p{font-size:14px;color:#dbede4}
+.official a{display:inline-block;color:#123934;background:#b9f66c;border-radius:10px;text-decoration:none;padding:10px 14px;font-weight:bold}
+.official label{margin-top:16px}
+.official input{display:block;width:min(360px,100%);margin-bottom:0;padding:7px;font-size:13px}

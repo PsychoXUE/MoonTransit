@@ -10,6 +10,8 @@ import {
 // Errors
 
 // Types and methods
+type Inputs
+
 #derive(@json.ToJson)
 type Journey
 

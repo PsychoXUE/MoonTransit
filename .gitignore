@@ -6,3 +6,8 @@ MoonTransit.html
 PLAN.md
 .env
 .env.*
+/city_local.mbt
+/bus.mbt
+/shenzhen.mbt
+/transfers.mbt
+/TRANSFERS.md

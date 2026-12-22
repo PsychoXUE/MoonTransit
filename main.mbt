@@ -47,11 +47,11 @@ fn network() -> Network {
 
 ///|
 fn build_network(sample_only : Bool) -> Network {
-  let lines = shenzhen().map(fn(line) {
+  let lines = (inputs().rail)().map(fn(line) {
     Service::{ name: line.0, dir: "", stops: line.1.map(canonical), }
   })
   let hubs : Map[String, Bool] = Map([])
-  for station in interchanges() {
+  for station in (inputs().hubs)() {
     hubs[station] = true
   }
   let rail : Map[String, Bool] = Map([])
@@ -61,7 +61,7 @@ fn build_network(sample_only : Bool) -> Network {
     }
   }
   let bus_names : Map[String, Bool] = Map([])
-  for row in bus_rows() {
+  for row in (inputs().bus)() {
     guard row.split("|").to_array() is [number, dir, pattern] else {
       abort("invalid bus data")
     }
@@ -258,7 +258,12 @@ fn route(a : String, b : String, closed : String) -> String {
 ///|
 fn cli(args : Array[String]) -> Unit {
   match args {
-    [_] => println(route("罗湖", "深圳北", ""))
+    [_] => {
+      if !inputs().full_snapshot {
+        println("演示网络 · 含虚构站点")
+      }
+      println(route("罗湖", "深圳北", ""))
+    }
     [_, a, b] => println(route(a, b, ""))
     [_, a, b, line] => println(route(a, b, line))
     _ => println("用法：moon run . -- 起点 终点 [停运线路]")
@@ -274,11 +279,12 @@ fn main {
 ///|
 #cfg(target="js")
 extern "js" fn publish(
+  full : Bool,
   build : () -> Network,
   data : String,
   find : (String, String, String) -> String,
 ) -> Unit =
-  #| (build,data,find) => { globalThis.transit = {build,lines:JSON.parse(data),find}; }
+  #| (full,build,data,find) => { globalThis.transit = {full,build,lines:JSON.parse(data),find}; }
 
 ///|
 #cfg(target="js")
@@ -286,12 +292,18 @@ fn main {
   let args = @env.args()
   if args.is_empty() {
     let net = network()
-    publish(network, ToJson::to_json(net.lines).stringify(), fn(a, b, c) {
-      match net.search(canonical(a), c, target=canonical(b)).get(canonical(b)) {
-        None => "null"
-        Some(j) => ToJson::to_json(j).stringify()
-      }
-    })
+    publish(
+      inputs().full_snapshot,
+      network,
+      ToJson::to_json(net.lines).stringify(),
+      fn(a, b, c) {
+        match
+          net.search(canonical(a), c, target=canonical(b)).get(canonical(b)) {
+          None => "null"
+          Some(j) => ToJson::to_json(j).stringify()
+        }
+      },
+    )
   } else {
     cli(args[1:].to_owned())
   }

@@ -65,13 +65,15 @@ footer{padding:20px 0 32px;flex-wrap:wrap}
 <div class="sub">优先少换乘，其次少乘车区间。示意图不按地理比例绘制，长线路可横向滚动。未计入候车、步行时间和临时运营调整。</div></section>
 </div>
 </main>
-<footer><span>地铁站序 2026-01-14 · 公交 2026-11（867 条线路）</span><span>算法演示 · 无实时班次</span></footer>
+<footer><span>演示网络 · 含虚构站点</span><span>算法演示 · 无实时班次</span></footer>
 <script>
 /*MOON_ENGINE*/
 </script>
 <script>
 const $=id=>document.getElementById(id);
-const {lines,find}=globalThis.transit;
+const {lines,find,full}=globalThis.transit;
+if(full)document.querySelector("footer span").textContent="深圳本地快照 · 地铁 2026-01 · 公交 2026-11";
+else document.querySelector("header small").textContent="样例网络 · 含虚构站点";
 const names=new Set(lines.flatMap(l=>l.stops));
 names.add("深圳北站");
 for(const s of names) $("stations").append(new Option(s,s));

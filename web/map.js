@@ -1,17 +1,3 @@
-// Original schematic grid. Anchor interchanges and termini; intermediate
-// stations follow the audited order, with no inferred street coordinates.
-const anchors={
-  罗湖:[844,563],老街:[827,483],大剧院:[784,510],科学馆:[715,510],岗厦:[570,510],会展中心:[528,510],购物公园:[488,510],车公庙:[405,510],世界之窗:[319,510],深大:[228,510],桃园:[180,510],前海湾:[106,466],宝安中心:[106,400],机场东:[106,260],
-  赤湾:[110,633],海上世界:[180,633],后海:[262,586],科苑:[274,551],安托山:[405,430],景田:[452,404],福田:[488,457],市民中心:[528,457],岗厦北:[570,457],华强北:[655,457],湖贝:[850,510],黄贝岭:[900,510],溪涌:[1165,510],
-  福保:[488,610],石厦:[488,558],少年宫:[528,410],莲花村:[570,410],华新:[655,410],通新岭:[715,410],红岭:[779,410],田贝:[851,370],布吉:[904,290],大运:[1005,185],双龙:[1005,91],坪地六联:[1005,28],
-  福田口岸:[567,635],福民:[528,558],上梅林:[528,350],深圳北:[528,270],红山:[528,222],牛湖:[528,30],
-  前湾:[110,565],灵芝:[180,366],留仙洞:[266,328],西丽:[338,328],五和:[690,245],太安:[900,370],
-  八卦岭:[715,348],银湖:[657,302],上屋:[311,198],凤凰城:[277,122],光明:[218,122],公明广场:[158,122],松岗:[83,122],
-  深理工:[218,32],光明城:[334,122],深大丽湖:[338,246],华强南:[655,541],黄木岗:[655,367],红岭北:[779,348],
-  南油:[199,566],粤海门:[251,527],红树湾南:[349,566],孖岭:[600,325],红岭南:[779,549],文锦:[927,597],
-  双拥街:[754,50],南山:[178,543],机场北:[49,238],福永:[78,200],碧头:[44,60],左炮台东:[43,633],国展:[42,161],国展北:[42,122],
-  深圳湾口岸:[321,628],李松蓢:[141,42],沙田:[1166,153],坪山围:[1090,153],田心:[1166,80],园山西坑:[1112,316],会展城:[42,95]
-};
 const rail=lines.filter(l=>!l.dir);
 const palette=["#007b5e","#b85b16","#1674b7","#b93253","#754da3","#147c85","#4e7042","#385783","#89601a","#b83278","#563f86","#197188","#a14821","#887127","#275877","#3665a2"];
 const color=l=>l.dir?"#17695a":palette[rail.indexOf(l)];
@@ -26,7 +12,7 @@ for(const line of lines){
 }
 for(const name of byLine.keys())$("services").append(new Option(name,name));
 const svg=$("diagram"),info=$("stationInfo");
-let box,initial,active,drag,moved=false,lastWidth=0;
+let box,initial,active,drag,moved=false;
 function node(type,attrs,parent=svg){
   const e=document.createElementNS("http://www.w3.org/2000/svg",type);
   for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
@@ -49,44 +35,8 @@ function pick(s){
   if(["湖贝","福田口岸","红岭南"].includes(s))info.append(el("span","","跨线需出站重新计费"));
   for(const l of byStop.get(s))info.append(action(l.name+l.dir,()=>showMap(l)));
 }
-// Offset parallel services so that both remain visible between common hubs.
-const bends={
-  "5号线":{前海湾:[135,427],黄贝岭:[870,529],湖贝:[821,530]},
-  "6号线":{深圳北:[550,246]},
-  "10号线":{福民:[567,576]},
-  "11号线":{岗厦北:[539,437],红岭南:[728,578]},
-  "12号线":{国展:[23,142]},
-  "13号线":{后海:[237,564],凤凰城:[222,92]},
-  "14号线":{大运:[934,211]},
-  "16号线":{双龙:[1044,138]}
-};
-function project(line){
-  const points=[];
-  let prev=0;
-  line.stops.forEach((s,i)=>{
-    if(!anchors[s])return;
-    const [x,y]=anchors[s];
-    points[i]=[x,y];
-    if(i>0){
-      const [a,b]=points[prev];
-      const mid=bends[line.name]?.[line.stops[prev]];
-      for(let k=prev+1;k<i;k++){
-        const t=(k-prev)/(i-prev);
-        points[k]=mid?[a,b].map((v,d)=>v*(1-t)**2+2*mid[d]*t*(1-t)+[x,y][d]*t*t):[a+(x-a)*t,b+(y-b)*t];
-      }
-    }
-    prev=i;
-  });
-  return points;
-}
 function drawPath(l,pts){
-  const pathPts=[];
-  pts.forEach((p,i)=>{
-    pathPts.push(p);
-    const mid=bends[l.name]?.[l.stops[i]];
-    if(!active && mid && anchors[l.stops[i+1]])pathPts.push(mid);
-  });
-  const path=node("polyline",{points:pathPts.map(p=>p.join(",")).join(" "),stroke:color(l),"stroke-width":active?5:4,fill:"none","stroke-linejoin":"round","stroke-linecap":"round","data-line":l.name});
+  const path=node("polyline",{points:pts.map(p=>p.join(",")).join(" "),stroke:color(l),"stroke-width":5,fill:"none","stroke-linejoin":"round","stroke-linecap":"round"});
   node("title",{},path).textContent=l.name+l.dir;
 }
 function marker(s,x,y,l,showLabel,idx){
@@ -102,39 +52,34 @@ function marker(s,x,y,l,showLabel,idx){
 }
 function view(){
   svg.setAttribute("viewBox",box.join(" "));
-  if(active||box[2]===lastWidth)return;
-  lastWidth=box[2];
-  const scale=Math.min(svg.clientWidth/box[2],svg.clientHeight/box[3]);
-  const size=Math.min(16,Math.max(4,12/scale)),taken=[];
-  const groups=[...svg.querySelectorAll("g")].sort((a,b)=>Number(!!anchors[b.dataset.stop])-Number(!!anchors[a.dataset.stop]));
-  for(const g of groups){
-    const s=g.dataset.stop,t=g.querySelector("text");
-    const {e:x,f:y}=g.transform.baseVal.getItem(0).matrix;
-    t.style.display="none";
-    if(!anchors[s]&&scale<1.45)continue;
-    const half=size*s.length/2+2;
-    for(const dy of [-8-size/2,8+size/2]){
-      if(taken.some(([a,b,w])=>Math.abs(a-x)<w+half&&Math.abs(b-y-dy)<size+3))continue;
-      t.style.display="";t.setAttribute("font-size",size);t.setAttribute("y",dy+size*.35);
-      taken.push([x,y+dy,half]);break;
-    }
-  }
 }
+let ownMap=null;
+$("ownImage").onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){info.textContent="请选择 PNG、JPEG 或 WebP 图片";return}
+  const img=new Image();
+  img.src=URL.createObjectURL(file);
+  try{
+    await img.decode();
+    if(ownMap)URL.revokeObjectURL(ownMap.src);
+    ownMap=img;showMap(null);
+  }catch{URL.revokeObjectURL(img.src);info.textContent="图片无法读取，请重新选择"}
+};
 function showMap(line){
-  switchView(true);active=line;lastWidth=0;
+  switchView(true);active=line;document.querySelector(".chart").hidden=false;
   svg.replaceChildren();$("legend").replaceChildren();
   const dir=$("direction");dir.replaceChildren();dir.hidden=!line?.dir;
   $("lineQuery").value=line?.name||"";
   if(!line){
-    initial=[-10,-5,1220,682];
-    const plotted=new Map();
     for(const l of rail){
       const b=action(l.name,()=>showMap(l));b.style.background=color(l);$("legend").append(b);
-      const pts=project(l);drawPath(l,pts);
-      l.stops.forEach((s,i)=>plotted.set(s,[...pts[i],l]));
     }
-    for(const [s,[x,y,l]] of plotted)marker(s,x,y,l,true);
-    info.replaceChildren(el("b","","深圳地铁全网"),el("span","","351 个站名 · 2/8 号线贯通 · 放大查看中间站"));
+    info.replaceChildren(el("b","","深圳轨道交通"),el("span","sub","全网以深圳地铁官网为准。上方线路按钮可查看本地单线站序。"));
+    if(!ownMap){document.querySelector(".chart").hidden=true;return}
+    initial=[0,0,ownMap.naturalWidth,ownMap.naturalHeight];
+    node("image",{href:ownMap.src,width:initial[2],height:initial[3]});
+    info.textContent="本机图片 · 仅在当前页面显示，关闭后失效";
   }else{
     for(const l of byLine.get(line.name))dir.add(new Option(l.dir+" · 往"+l.stops.at(-1),l.dir));
     dir.value=line.dir;
@@ -152,7 +97,7 @@ function showMap(line){
     info.replaceChildren(el("span","","点击站名查看经过的线路或设置起终点"));
   }
   box=initial.slice();
-  if(!active&&svg.clientWidth<650)box=[396,179,392,520];
+
   if(active&&initial[3]>svg.clientHeight*1.35)box=[0,0,Math.min(initial[2],svg.clientWidth*1.25),svg.clientHeight*1.25];
   view();
 }
@@ -178,7 +123,7 @@ svg.onclick=e=>{
   if(moved)return;
   const g=e.target.closest("[data-stop]");
   if(g)pick(g.dataset.stop);
-  else if(e.target.dataset.line)showMap(byLine.get(e.target.dataset.line)[0]);
+
 };
 svg.onkeydown=e=>{if(e.key==="Enter"&&e.target.dataset.stop)pick(e.target.dataset.stop)};
 $("plus").onclick=()=>zoom(.68);$("minus").onclick=()=>zoom(1.45);

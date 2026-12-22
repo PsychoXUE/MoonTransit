@@ -53,7 +53,7 @@ test "unknown line" {
 ///|
 test "out of gate stations excluded but remain destinations" {
   for s in ["红岭南", "湖贝", "福田口岸"] {
-    assert_false(interchanges().contains(s))
+    assert_false((inputs().hubs)().contains(s))
   }
   assert_eq(
     route("红岭南", "福星", ""),
@@ -149,9 +149,16 @@ test "direction and closure" {
 
 ///|
 test "all approved metro hubs exist on multiple lines" {
-  let lines = shenzhen()
-  assert_eq(interchanges().length(), 65)
-  for s in interchanges() {
+  let lines = (inputs().rail)()
+  assert_eq(
+    (inputs().hubs)().length(),
+    if inputs().full_snapshot {
+      65
+    } else {
+      8
+    },
+  )
+  for s in (inputs().hubs)() {
     assert_true(
       lines.filter(fn(line) { line.1.map(canonical).contains(s) }).length() >= 2,
     )

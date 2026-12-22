@@ -1,7 +1,13 @@
 <nav><button id="planner" aria-pressed="true">换乘查询</button><button id="atlas" aria-pressed="false">交通线路图</button></nav>
 <div id="mapPanel" hidden>
+<div class="official">
+  <strong>深圳市轨道交通运营线路网络图</strong>
+  <p>深圳地铁集团提供 · 官网实时访问，需联网。本站不保存或改绘官方地图。</p>
+  <a id="official" href="https://www.szmc.net/shentieyunying/yunyingfuwu/szsgdjtyyxlwlt/" target="_blank" rel="noopener noreferrer">查看深圳地铁官方线路图 ↗</a>
+  <label>已有获准使用的线路图？选择本机图片缩放浏览<input type="file" id="ownImage" accept="image/png,image/jpeg,image/webp"></label>
+</div>
 <div class="mapbar">
-<button id="whole">地铁全网</button>
+<button id="whole">线路目录</button>
 <input id="lineQuery" list="services" placeholder="输入线路，如 B828、5号线" aria-label="查找线路">
 <datalist id="services"></datalist>
 <button id="showLine">查看线路</button>

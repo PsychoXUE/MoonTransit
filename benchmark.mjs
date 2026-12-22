@@ -9,8 +9,9 @@ const file = new URL("./_build/js/release/build/moontransit.js", import.meta.url
 const argv = process.argv;
 process.argv = [];
 try { await import(file); } finally { process.argv = argv; }
+if (argv.includes("--public")) assert.equal(globalThis.transit.full, false);
 const { build, find, lines } = globalThis.transit;
-assert.equal(lines.length, 1478);
+assert.equal(lines.length, globalThis.transit.full ? 1478 : 20);
 
 // Fixed workload. Expected values are [boardings, hops] or unreachable.
 const queries = [
