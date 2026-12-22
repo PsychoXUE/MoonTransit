@@ -1,27 +1,12 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "PsychoXUE/moontransit"
 
-import {
-  "moonbitlang/core/json",
-}
-
 // Values
 
 // Errors
 
 // Types and methods
 type Inputs
-
-#derive(@json.ToJson)
-type Journey
-
-#derive(@json.ToJson)
-type Leg
-
-type Network
-
-#derive(@json.ToJson)
-type Service
 
 // Type aliases
 

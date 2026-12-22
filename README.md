@@ -6,7 +6,7 @@
 
 [![构建与测试](https://github.com/PsychoXUE/MoonTransit/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/PsychoXUE/MoonTransit/actions/workflows/verify.yml)
 [![MoonBit](https://img.shields.io/badge/MoonBit-Wasm_GC_%2B_JS-5045AA)](https://www.moonbitlang.com/)
-[![深圳公交](https://img.shields.io/badge/Shenzhen-867_bus_routes-087866)](docs/DATA.md)
+[![深圳本地快照](https://img.shields.io/badge/Local_snapshot-867_bus_routes-087866)](docs/DATA.md)
 
 </div>
 
@@ -65,7 +65,7 @@ moon run . -- 罗湖 深圳北站 6号线
 
 参数依次为起点、终点和可选的停运线路。公交使用编号，如 `B828`。2、8 号线贯通运营，模拟停运时使用带引号的 `"2号线&8号线"`。
 
-要生成同款离线网页，在项目根目录运行 `pwsh -File ./build-web.ps1`（需要 PowerShell 7）。构建脚本将 JS 后端产物、地图、样式和站序内联到单个 HTML。
+要生成同款离线网页，在项目根目录运行 `pwsh -File ./build-web.ps1`（需要 PowerShell 7）。构建脚本将 JS 后端产物、单线示意图组件、样式和站序内联到单个 HTML。
 
 ## 地铁线路与换乘规则
 
@@ -74,7 +74,7 @@ moon run . -- 罗湖 深圳北站 6号线
 |功能模块|实现入口|核对与处理|
 |---|---|---|
 |线路导入|[import.ps1](import.ps1) · [audit.cjs](audit.cjs)|将 17 条地铁线路整理为 16 组运营站序，核对 432 个线路站点码|
-|站名归一|[canonical](main.mbt#L35) · [本地快照](docs/DATA.md)|输入“深圳北站”和“深圳北”指向同一节点，修正“学城”为“大学城”|
+|站名归一|[canonical](shenzhen/adapter.mbt) · [本地快照](docs/DATA.md)|输入“深圳北站”和“深圳北”指向同一节点，修正“学城”为“大学城”|
 |跨线换乘|[interchanges](docs/DATA.md) · [审计表](docs/DATA.md)|在 68 个跨线同名站中，65 个允许站内换乘。审计表保留各侧线路码和证据完整度|
 |贯通与支线|[运营站序](docs/DATA.md) · [回归测试](route_wbtest.mbt)|2、8 号线按贯通服务计算，6 号线与支线在光明站换乘|
 |出闸限制|[换乘依据](docs/DATA.md)|湖贝、红岭南、福田口岸可作起终点，搜索不允许在这些站直接切换线路|
@@ -86,16 +86,16 @@ moon run . -- 罗湖 深圳北站 6号线
 |功能模块|实现入口|核心行为|
 |---|---|---|
 |源文件校验|[import-bus.ps1](import-bus.ps1)|核对 SHA256，拒绝意外版本、空站名及方向总数异常的输入|
-|有向服务|[bus_rows](docs/DATA.md) · [build_network](main.mbt#L49)|分别保存每个方向，跳过表中的 `/`，不推测缺失的反向站序|
-|同名站处理|[build_network](main.mbt#L49)|5,931 个公交站名独立于地铁站名。地铁“国贸”和公交“公交·国贸”是两个节点|
-|接驳计算|[Network::walk](main.mbt#L161)|用显式步行边连接两个站名节点，不增加上车次数。石芽岭对应“石芽岭地铁站①”|
-|环线下标|[Leg](main.mbt#L19) · [乘车段绘制](web/template.html)|即使首末站同名，仍可定位这一段行程实际经过的站序|
+|有向服务|[bus_rows](docs/DATA.md) · [build_network](shenzhen/adapter.mbt)|分别保存每个方向，跳过表中的 `/`，不推测缺失的反向站序|
+|同名站处理|[build_network](shenzhen/adapter.mbt)|5,931 个公交站名独立于地铁站名。地铁“国贸”和公交“公交·国贸”是两个节点|
+|接驳计算|[Network::walk](routing/search.mbt)|用显式步行边连接两个站名节点，不增加上车次数。石芽岭对应“石芽岭地铁站①”|
+|环线下标|[Leg](routing/model.mbt) · [乘车段绘制](web/template.html)|即使首末站同名，仍可定位这一段行程实际经过的站序|
 
 ## 路径规划算法
 
 ### 按上车轮次搜索
 
-[Network::search](main.mbt#L183) 将一次上车视为一轮。搜索从第 0 轮开始，先处理起点及其步行接驳，再扩展乘车段。
+[Network::search](routing/search.mbt) 将一次上车视为一轮。搜索从第 0 轮开始，先处理起点及其步行接驳，再扩展乘车段。
 
 1. **定位能乘坐的线路**。用 `Network.board` 从站名查到所有“线路下标、停站下标”组合。重复出现的环线站点保留多个位置。
 2. **枚举下车点**。排除停运线路和不允许的换乘。地铁可沿两个方向行驶，公交只允许下车下标大于上车下标。
@@ -104,14 +104,16 @@ moon run . -- 罗湖 深圳北站 6号线
 
 ### 查询接口
 
-以下函数位于当前可执行包内部。外部使用入口为命令行和离线网页，尚未发布独立 Mooncakes SDK。
+[routing](routing/pkg.generated.mbti) 提供不依赖城市数据、文件系统或 JavaScript 的纯 MoonBit 查询接口。[shenzhen](shenzhen/pkg.generated.mbti) 负责本地站名、接驳与数据校验。根包仅负责装载数据、命令行和网页桥接。尚未发布到 Mooncakes。
 
 |函数|输入与返回|适用场景|
 |---|---|---|
-|[`network()`](main.mbt#L44)|从内置站序构造 `Network`|离线网页启动时建网，后续查询复用|
-|[`Network::search`](main.mbt#L183)|起点、停运编号、可选目标站 → `Map[String, Journey]`|指定目标站时检查对应键，省略目标时计算单源可达集|
-|[`route`](main.mbt#L240)|两个站名、停运编号 → `String`|处理别名和输入错误，返回行程或不可达提示|
-|[`Journey::describe`](main.mbt#L144)|已求得的行程和起点 → `String`|区分同站、纯步行和有乘车段的结果|
+|[`network()`](main.mbt)|从内置站序构造 `Network`|离线网页启动时建网，后续查询复用|
+|[`Network::search`](routing/search.mbt)|起点、停运编号、可选目标站 → `Map[String, Journey]`|指定目标站时检查对应键，省略目标时计算单源可达集|
+|[`route`](main.mbt)|两个站名、停运编号 → `String`|处理别名和输入错误，返回行程或不可达提示|
+|[`Journey::describe`](routing/search.mbt)|已求得的行程和起点 → `String`|区分同站、纯步行和有乘车段的结果|
+
+通过 `@routing.make_network` 传入线路、允许换乘的站点和步行边，即可为其他城市建网。`Network::plan` 返回包含途经站、乘车方向和换乘次数的结构化行程。[查看独立的小路网示例](routing/routing_wbtest.mbt)。
 
 例如，在同包白盒测试中可以直接检查绕行方案的成本。
 
@@ -192,7 +194,7 @@ moon run . -- 直升机场 高新北地铁站D口
 |---|---|---|
 |运营时间|静态站序，未接入逐站时刻和服务日历|高峰专线可能在非运营时段被选中，不能回答末班车或几点到达|
 |优化目标|按上车次数、区间数依次最小化|区间长短不同，区间少不保证耗时短。当前未实现基于时刻表的 RAPTOR 或 CSA|
-|步行接驳|按站名规则和站台例外建立 210 组不相交的连接|未逐一实测，不计算出入口距离、步行时间或连续步行链|
+|步行接驳|按站名规则和站台例外建立 210 组不相交的连接|未逐一实测，不计算出入口距离、步行时间。引擎支持连续步行|
 |站名粒度|同名公交站允许换乘，带编号的不同站台分别保存|同名异址可能错误连通，相邻但异名的站点也可能漏连|
 |运营变更|一次屏蔽一个线路编号，公交上下行一起停运|尚不能指定停运区间、单个方向或临时跳站|
 |出闸重进|排除需要重新计费的站内捷径|部分现实可行的出站步行方案不会返回|
@@ -204,7 +206,9 @@ moon run . -- 直升机场 高新北地铁站D口
 
 ```
 MoonTransit/
-├── main.mbt                 路网、搜索、命令行与 JS 入口
+├── routing/                 通用网络模型、搜索与行程展开
+├── shenzhen/                深圳数据校验、站名与接驳规则
+├── main.mbt                 命令行与 JS 入口
 ├── sample.mbt               独立编写的回归样例
 ├── route_wbtest.mbt         真实行程与运营规则回归
 ├── oracle_wbtest.mbt        Dijkstra 参照图、路径重放与随机网络
@@ -235,12 +239,12 @@ flowchart LR
 
 |类型|主要字段|设计用途|
 |---|---|---|
-|[`Service`](main.mbt#L3)|`name`、`dir`、`stops`|一组有序停站。空方向表示双向地铁服务|
-|[`Network`](main.mbt#L10)|`board`、`lines`、`hubs`、`walks`|保存上车索引、线路、可换乘站和步行边|
-|[`Leg`](main.mbt#L19)|`service`、`dest`、`start_idx`、`end_idx`|一段乘车或步行，步行的站序下标为 −1|
-|[`Journey`](main.mbt#L28)|`rides`、`hops`、`legs`|保存比较代价与完整路径，供 CLI 和 JS 后端共同使用|
+|[`Service`](routing/model.mbt)|`name`、`dir`、`stops`|一组有序停站。空方向表示双向地铁服务|
+|[`Network`](routing/model.mbt)|`board`、`lines`、`hubs`、`walks`|保存上车索引、线路、可换乘站和步行边|
+|[`Leg`](routing/model.mbt)|`service`、`dest`、`start_idx`、`end_idx`|一段乘车或步行，步行的站序下标为 −1|
+|[`Journey`](routing/model.mbt)|`rides`、`hops`、`legs`|保存比较代价与完整路径，供 CLI 和 JS 后端共同使用|
 
-[MoonBit 入口](main.mbt#L270)负责构造网络、执行查询和序列化结果。[网页](web/template.html)读取结果，在 [SVG 线路图](web/map.js)中绘制站序。PowerShell 与 Node.js 用于导入、核验、构建和测量。
+[MoonBit 入口](main.mbt)负责构造网络、执行查询和序列化结果。[网页](web/template.html)读取结果，在 [SVG 线路图](web/map.js)中绘制站序。PowerShell 与 Node.js 用于导入、核验、构建和测量。
 
 ## 构建与测试
 

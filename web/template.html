@@ -90,14 +90,14 @@ function card(a,b,closed,baseline){
   const box=el("article",closed?"changed":"");
   const row=el("div","row");
   row.append(el("h2","",closed?closed+" 停运":"正常运营"),
-    el("span","badge",j?"换乘 "+Math.max(0,j.rides-1)+" 次 · "+j.hops+" 个区间":"不可达"));
+    el("span","badge",j?"换乘 "+j.transfers+" 次 · "+j.hops+" 个区间":"不可达"));
   box.append(row);
   $("results").append(box);
   if(!j){box.append(el("p","","当前线路范围内没有可达路线。"));return null}
   if(!j.legs.length)box.append(el("p","","已在目的地"));
   if(baseline){
     const delta=j.hops-baseline.hops;
-    const changes=Math.max(0,j.rides-1)-Math.max(0,baseline.rides-1);
+    const changes=j.transfers-baseline.transfers;
     const signed=x=>x>0?"+"+x:String(x);
     box.append(el("p","sub",JSON.stringify(j)===JSON.stringify(baseline)?"原路线仍可使用":"相较正常运营　换乘 "+signed(changes)+" 次 · 区间 "+signed(delta)));
   }
@@ -108,13 +108,10 @@ function card(a,b,closed,baseline){
       walked=true;
     }else{
       if(rode&&!walked)box.append(el("div","change",at+" 换乘 "+leg.service));
-      const line=lines.find(l=>l.name+l.dir===leg.service);
-      const i=leg.start_idx,k=leg.end_idx;
-      const seq=line.stops.slice(Math.min(i,k),Math.max(i,k)+1);
-      if(k<i)seq.reverse();
+      const line=lines[leg.line_idx],seq=leg.stops;
       const track=el("div","track");
       track.style.setProperty("--c",line.dir?"#925019":colors[lines.indexOf(line)%colors.length]);
-      const direction=line.stops[k<i?0:line.stops.length-1];
+      const direction=leg.direction;
       track.append(el("div","ride",leg.service+"　往"+direction+"方向"));
       const stops=el("div","stops");
       for(const s of seq){

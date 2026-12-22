@@ -160,7 +160,10 @@ test "all approved metro hubs exist on multiple lines" {
   )
   for s in (inputs().hubs)() {
     assert_true(
-      lines.filter(fn(line) { line.1.map(canonical).contains(s) }).length() >= 2,
+      lines
+      .filter(fn(line) { line.1.map(@shenzhen.canonical).contains(s) })
+      .length() >=
+      2,
     )
   }
 }

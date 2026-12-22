@@ -1,5 +1,7 @@
 import {
   "moonbitlang/core/env",
+  "PsychoXUE/moontransit/routing",
+  "PsychoXUE/moontransit/shenzhen",
 }
 
 import {

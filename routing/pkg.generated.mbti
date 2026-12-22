@@ -1,0 +1,67 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "PsychoXUE/moontransit/routing"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn make_network(Array[Service], Map[String, Bool], Array[(String, String)]) -> Network
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Itinerary {
+  rides : Int32
+  hops : Int32
+  transfers : Int32
+  legs : Array[Step]
+}
+
+#derive(@json.ToJson)
+pub struct Journey {
+  hops : Int32
+  rides : Int32
+  legs : Array[Leg]
+}
+pub fn Journey::describe(Self, String) -> String
+
+#derive(@json.ToJson)
+pub struct Leg {
+  line_idx : Int32
+  start_idx : Int32
+  end_idx : Int32
+  service : String
+  dest : String
+}
+
+pub struct Network {
+  board : Map[String, Array[(Int32, Int32)]]
+  lines : Array[Service]
+  hubs : Map[String, Bool]
+  walks : Array[(String, String)]
+  // private fields
+}
+pub fn Network::plan(Self, String, String, closed? : String) -> Itinerary?
+pub fn Network::search(Self, String, String, target? : String) -> Map[String, Journey]
+
+#derive(@json.ToJson)
+pub(all) struct Service {
+  name : String
+  dir : String
+  stops : Array[String]
+}
+
+#derive(@json.ToJson)
+pub struct Step {
+  service : String
+  dest : String
+  line_idx : Int32
+  stops : Array[String]
+  direction : String
+}
+
+// Type aliases
+
+// Traits

@@ -8,7 +8,7 @@ struct Graph {
 }
 
 ///|
-fn graph(net : Network, closed : String) -> Graph {
+fn graph(net : @routing.Network, closed : String) -> Graph {
   let ids : Map[String, Int32] = Map([])
   for line in net.lines {
     for s in line.stops {
@@ -48,7 +48,7 @@ fn graph(net : Network, closed : String) -> Graph {
 ///|
 fn Graph::distances(
   self : Graph,
-  net : Network,
+  net : @routing.Network,
   start : String,
 ) -> Array[(Int32, Int32)] {
   let blocked = Array::make(self.edges.length(), false)
@@ -81,11 +81,11 @@ fn Graph::distances(
 
 ///|
 fn replay(
-  net : Network,
+  net : @routing.Network,
   closed : String,
   start : String,
   dest : String,
-  j : Journey,
+  j : @routing.Journey,
 ) -> Bool {
   let mut at = start
   let mut rides = 0
@@ -137,7 +137,7 @@ fn replay(
 }
 
 ///|
-fn verify(net : Network, closed : String, tag : String) -> Int32 raise {
+fn verify(net : @routing.Network, closed : String, tag : String) -> Int32 raise {
   let g = graph(net, closed)
   for start, _ in g.ids {
     let expected = g.distances(net, start)
@@ -193,13 +193,13 @@ test "Shenzhen all pairs with 6 closed" {
 // transfers, a disconnected component and single-service outages.
 
 ///|
-fn sample(seed : Int32) -> Network {
+fn sample(seed : Int32) -> @routing.Network {
   let mut state = seed
   fn draw(n : Int32) -> Int32 {
     state = (state * 25173 + 13849) % 65536
     state / 16 % n
   }
-  let lines : Array[Service] = []
+  let lines : Array[@routing.Service] = []
   let hubs : Map[String, Bool] = Map([])
   for i in 0..<8 {
     if draw(3) != 0 {
@@ -226,7 +226,7 @@ fn sample(seed : Int32) -> Network {
     })
   }
   lines.push({ name: "island", dir: "", stops: ["X", "Y"], })
-  make_network(lines, hubs, [])
+  @routing.make_network(lines, hubs, [])
 }
 
 ///|
