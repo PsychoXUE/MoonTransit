@@ -1,0 +1,31 @@
+name: MoonTransit checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check source and both routing backends
+        run: |
+          moon version
+          moon fmt --check
+          moon check
+          moon test
+          moon test --target js
+      - name: Build the offline viewer
+        shell: pwsh
+        run: |
+          ./build-web.ps1
+          ./web/test.ps1
+          if (!(Test-Path MoonTransit.html)) { throw "Missing offline app" }
+      - name: Validate fixed queries and report timings
+        run: node benchmark.mjs
