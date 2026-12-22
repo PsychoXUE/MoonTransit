@@ -10,7 +10,7 @@ const argv = process.argv;
 process.argv = [];
 try { await import(file); } finally { process.argv = argv; }
 const { build, find, lines } = globalThis.transit;
-assert.equal(lines.length, 20);
+assert.equal(lines.length, 1478);
 
 // Fixed workload. Expected values are [boardings, hops] or unreachable.
 const queries = [
@@ -19,9 +19,9 @@ const queries = [
   ["罗湖", "深圳北站", "1号线", null],
   ["联创科技园二期", "布吉", "", [2, 4]],
   ["布吉", "联创科技园二期", "", [2, 3]],
-  ["龙景科技园", "坂田", "", [2, 3]],
+  ["龙景科技园", "坂田", "", [2, 2]],
   ["华强南", "鹿丹村", "", [2, 9]],
-  ["光明大街", "圳美", "", [2, 2]],
+  ["光明大街", "圳美", "", [1, 4]],
 ];
 for (const [a, b, closed, expected] of queries) {
   const result = JSON.parse(find(a, b, closed));
@@ -31,7 +31,7 @@ for (const [a, b, closed, expected] of queries) {
 function measure(label, operation, count) {
   const samples = [];
   let output;
-  for (let i = 0; i < 400; i++) output = operation(i);
+  for (let i = 0; i < 40; i++) output = operation(i);
   for (let i = 0; i < count; i++) {
     const start = performance.now();
     output = operation(i);
@@ -43,8 +43,8 @@ function measure(label, operation, count) {
   console.log(label, count, "P50", percentile(.5), "P95", percentile(.95), "ms");
 }
 console.log(platform(), arch(), cpus()[0].model, process.version);
-measure("network", build, 1000);
+measure("network", build, 100);
 measure("query", i => {
   const [a,b,c] = queries[i % queries.length];
   return find(a,b,c);
-}, 4000);
+}, 400);

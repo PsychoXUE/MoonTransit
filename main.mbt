@@ -8,6 +8,7 @@ struct Service {
 
 ///|
 struct Network {
+  board : Map[String, Array[(Int32, Int32)]]
   lines : Array[Service]
   hubs : Map[String, Bool]
   walks : Array[(String, String)]
@@ -16,6 +17,8 @@ struct Network {
 ///|
 #derive(ToJson)
 struct Leg {
+  start_idx : Int32
+  end_idx : Int32
   service : String
   dest : String
 }
@@ -39,6 +42,11 @@ fn canonical(s : String) -> String {
 
 ///|
 fn network() -> Network {
+  build_network(false)
+}
+
+///|
+fn build_network(sample_only : Bool) -> Network {
   let lines = shenzhen().map(fn(line) {
     Service::{ name: line.0, dir: "", stops: line.1.map(canonical), }
   })
@@ -46,20 +54,72 @@ fn network() -> Network {
   for station in interchanges() {
     hubs[station] = true
   }
-  for (name, dir, stops) in buses() {
-    lines.push({ name, dir, stops, })
-    for stop in stops {
-      hubs[stop] = true
+  let rail : Map[String, Bool] = Map([])
+  for line in lines {
+    for stop in line.stops {
+      rail[stop] = true
     }
   }
-  let walks = [
-    ("石芽岭", "石芽岭地铁站①"),
-    ("杨美", "杨美地铁站"),
-  ]
-  for (metro, _) in walks {
-    hubs[metro] = true
+  let bus_names : Map[String, Bool] = Map([])
+  for row in bus_rows() {
+    guard row.split("|").to_array() is [number, dir, pattern] else {
+      abort("invalid bus data")
+    }
+    let name = number.to_owned()
+    if sample_only && name != "B828" && name != "B865" {
+      continue
+    }
+    let stops = pattern
+      .to_owned()
+      .split("、")
+      .map(fn(part) {
+        let raw = part.to_owned()
+        let id = if rail.contains(canonical(raw)) {
+          "公交·" + raw
+        } else {
+          raw
+        }
+        bus_names[id] = true
+        hubs[id] = true
+        id
+      })
+      .to_array()
+    lines.push({ name, dir: dir.to_owned(), stops, })
   }
-  { lines, hubs, walks, }
+  // Only one direct feeder link per metro station. Numbered platforms
+  // are distinct unless the operator explicitly identifies the connection.
+  let walks = []
+  for station, _ in rail {
+    let stop = if station == "石芽岭" {
+      "石芽岭地铁站①"
+    } else {
+      station + "地铁站"
+    }
+    if bus_names.contains(stop) &&
+      !["湖贝", "福田口岸", "红岭南"].contains(station) {
+      walks.push((station, stop))
+      hubs[station] = true
+    }
+  }
+  make_network(lines, hubs, walks)
+}
+
+///|
+fn make_network(
+  lines : Array[Service],
+  hubs : Map[String, Bool],
+  walks : Array[(String, String)],
+) -> Network {
+  let board : Map[String, Array[(Int32, Int32)]] = Map([])
+  for k, line in lines {
+    for i, stop in line.stops {
+      if !board.contains(stop) {
+        board[stop] = []
+      }
+      board[stop].push((k, i))
+    }
+  }
+  { lines, hubs, walks, board, }
 }
 
 ///|
@@ -68,9 +128,11 @@ fn Journey::append_leg(
   service : String,
   dest : String,
   hops : Int32,
+  start_idx~ : Int32 = -1,
+  end_idx~ : Int32 = -1,
 ) -> Journey {
   let legs = self.legs.copy()
-  legs.push({ service, dest, })
+  legs.push({ service, dest, start_idx, end_idx, })
   {
     legs,
     hops: self.hops + hops,
@@ -93,7 +155,7 @@ fn Journey::describe(self : Journey, origin : String) -> String {
   "\{path}（换乘\{self.rides - 1}次，\{self.hops}个区间）"
 }
 
-// The two current walk links are disjoint. Propagate within the same round.
+// The current walk links are disjoint. Propagate within the same round.
 
 ///|
 fn Network::walk(
@@ -137,15 +199,16 @@ fn Network::search(
       break
     }
     let next : Map[String, Journey] = Map([])
-    for line in self.lines {
-      if line.name == closed {
+    for start, prev in frontier {
+      if !first && !self.hubs.contains(start) {
         continue
       }
-      for i, start in line.stops {
-        if !first && !self.hubs.contains(start) {
+      for entry in self.board[start] {
+        let (k, i) = entry
+        let line = self.lines[k]
+        if line.name == closed {
           continue
         }
-        guard frontier.get(start) is Some(prev) else { continue }
         for j, stop in line.stops {
           if line.dir != "" && j <= i {
             continue
@@ -157,7 +220,13 @@ fn Network::search(
           if next.get(stop) is Some(best) && best.hops <= prev.hops + delta {
             continue
           }
-          next[stop] = prev.append_leg(line.name + line.dir, stop, delta)
+          next[stop] = prev.append_leg(
+            line.name + line.dir,
+            stop,
+            delta,
+            start_idx=i,
+            end_idx=j,
+          )
         }
       }
     }

@@ -65,7 +65,7 @@ footer{padding:20px 0 32px;flex-wrap:wrap}
 <div class="sub">优先少换乘，其次少乘车区间。示意图不按地理比例绘制，长线路可横向滚动。未计入候车、步行时间和临时运营调整。</div></section>
 </div>
 </main>
-<footer><span>地铁站序 2026-01-14 · 公交 2026-11（仅 B828、B865）</span><span>算法演示 · 无实时班次</span></footer>
+<footer><span>地铁站序 2026-01-14 · 公交 2026-11（867 条线路）</span><span>算法演示 · 无实时班次</span></footer>
 <script>
 /*MOON_ENGINE*/
 </script>
@@ -107,7 +107,7 @@ function card(a,b,closed,baseline){
     }else{
       if(rode&&!walked)box.append(el("div","change",at+" 换乘 "+leg.service));
       const line=lines.find(l=>l.name+l.dir===leg.service);
-      const i=line.stops.indexOf(at),k=line.stops.indexOf(leg.dest);
+      const i=leg.start_idx,k=leg.end_idx;
       const seq=line.stops.slice(Math.min(i,k),Math.max(i,k)+1);
       if(k<i)seq.reverse();
       const track=el("div","track");

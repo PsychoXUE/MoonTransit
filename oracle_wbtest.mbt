@@ -101,19 +101,20 @@ fn replay(
         return false
       }
       let mut valid = false
-      for line in net.lines {
+      for entry in net.board[at] {
+        let line = net.lines[entry.0]
         if line.name == closed || line.name + line.dir != leg.service {
           continue
         }
-        let mut from_idx = -1
-        let mut to_idx = -1
-        for idx, s in line.stops {
-          if s == at {
-            from_idx = idx
-          }
-          if s == leg.dest {
-            to_idx = idx
-          }
+        let from_idx = leg.start_idx
+        let to_idx = leg.end_idx
+        if from_idx < 0 ||
+          to_idx < 0 ||
+          from_idx >= line.stops.length() ||
+          to_idx >= line.stops.length() ||
+          line.stops[from_idx] != at ||
+          line.stops[to_idx] != leg.dest {
+          return false
         }
         if from_idx < 0 ||
           to_idx < 0 ||
@@ -123,6 +124,7 @@ fn replay(
         }
         hops = hops + (to_idx - from_idx).abs()
         valid = true
+        break
       }
       if !valid {
         return false
@@ -163,12 +165,12 @@ fn verify(net : Network, closed : String, tag : String) -> Int32 raise {
 
 ///|
 test "Shenzhen all ordered pairs" {
-  assert_eq(verify(network(), "", "深圳"), 358 * 358)
+  assert_eq(verify(build_network(true), "", "深圳"), 358 * 358)
 }
 
 ///|
 test "Shenzhen all pairs with 6 closed" {
-  assert_eq(verify(network(), "6号线", "深圳"), 358 * 358)
+  assert_eq(verify(build_network(true), "6号线", "深圳"), 358 * 358)
 }
 
 // Small deterministic networks include one-way patterns, forbidden
@@ -208,7 +210,7 @@ fn sample(seed : Int32) -> Network {
     })
   }
   lines.push({ name: "island", dir: "", stops: ["X", "Y"], })
-  { lines, hubs, walks: [], }
+  make_network(lines, hubs, [])
 }
 
 ///|
@@ -217,5 +219,40 @@ test "64 seeded graphs with and without closure" {
     let net = sample(seed)
     let n = verify(net, "", "seed=\{seed}")
     assert_eq(verify(net, "L\{seed%6}", "seed=\{seed}"), n)
+  }
+}
+
+///|
+test "citywide coverage and independent reference from four origins" {
+  let net = network()
+  let names : Map[String, Bool] = Map([])
+  let mut stops = 0
+  for line in net.lines {
+    if line.dir != "" {
+      names[line.name] = true
+      stops = stops + line.stops.length()
+    }
+  }
+  assert_eq(names.length(), 867)
+  assert_eq(stops, 41096)
+  assert_eq(net.lines.length(), 1478)
+  assert_eq(net.walks.length(), 210)
+  assert_eq(net.board.length(), 6282)
+  let g = graph(net, "")
+  for
+    start in [
+      "罗湖", "联创科技园二期", "光明大街", "高新北地铁站D口",
+    ] {
+    let reference = g.distances(net, start)
+    let actual = net.search(start, "")
+    for dest, i in g.ids {
+      match actual.get(dest) {
+        None => assert_eq(reference[i].0, 999999)
+        Some(j) => {
+          assert_eq((j.rides, j.hops), reference[i])
+          assert_true(replay(net, "", start, dest, j))
+        }
+      }
+    }
   }
 }

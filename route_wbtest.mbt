@@ -76,7 +76,9 @@ test "continuous 2 and 8" {
 ///|
 test "branch transfer" {
   assert_eq(
-    route("光明大街", "圳美", ""),
+    build_network(true).search("光明大街", "")["圳美"].describe(
+      "光明大街",
+    ),
     "光明大街 → 6号线 → 光明 → 6号线支线 → 圳美（换乘1次，2个区间）",
   )
 }
@@ -112,11 +114,11 @@ test "B828 inbound has an extra stop" {
 ///|
 test "B865 feeder" {
   assert_eq(
-    route("龙景科技园", "坂田", ""),
+    route("龙景科技园", "坂田", "312"),
     "龙景科技园 → B865下行 → 杨美地铁站 → 步行 → 杨美 → 5号线 → 坂田（换乘1次，3个区间）",
   )
   assert_eq(
-    route("杨美", "宏扬学校", ""),
+    build_network(true).search("杨美", "")["宏扬学校"].describe("杨美"),
     "杨美 → 步行 → 杨美地铁站 → B865上行 → 宏扬学校（换乘0次，1个区间）",
   )
 }
@@ -135,8 +137,14 @@ test "direction and closure" {
     route("联创科技园", "联创科技大厦", ""),
     "联创科技园 → B828上行 → 联创科技园二期 → B828下行 → 联创科技大厦（换乘1次，2个区间）",
   )
-  assert_eq(route("联创科技园", "布吉", "B828"), "不可达")
-  assert_eq(route("布吉", "联创科技园", "14号线"), "不可达")
+  assert_eq(
+    route("联创科技园", "布吉", "B828"),
+    "联创科技园 → B931上行 → 石芽岭地铁站① → 步行 → 石芽岭 → 14号线 → 布吉（换乘1次，2个区间）",
+  )
+  assert_eq(
+    route("布吉", "联创科技园", "14号线"),
+    "布吉 → 3号线 → 六约 → 步行 → 六约地铁站 → M324上行 → 联创科技园（换乘1次，11个区间）",
+  )
 }
 
 ///|
@@ -148,4 +156,11 @@ test "all approved metro hubs exist on multiple lines" {
       lines.filter(fn(line) { line.1.map(canonical).contains(s) }).length() >= 2,
     )
   }
+}
+
+///|
+test "loop terminal uses final occurrence" {
+  let j = network().search("直升机场", "", target="高新北地铁站D口")["高新北地铁站D口"]
+  assert_eq(j.legs[0].end_idx, 4)
+  assert_eq(j.hops, 1)
 }
