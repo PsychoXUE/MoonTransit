@@ -205,10 +205,11 @@ fn main {
 ///|
 #cfg(target="js")
 extern "js" fn publish(
+  build : () -> Network,
   data : String,
   find : (String, String, String) -> String,
 ) -> Unit =
-  #| (data,find) => { globalThis.transit = {lines:JSON.parse(data),find}; }
+  #| (build,data,find) => { globalThis.transit = {build,lines:JSON.parse(data),find}; }
 
 ///|
 #cfg(target="js")
@@ -216,7 +217,7 @@ fn main {
   let args = @env.args()
   if args.is_empty() {
     let net = network()
-    publish(ToJson::to_json(net.lines).stringify(), fn(a, b, c) {
+    publish(network, ToJson::to_json(net.lines).stringify(), fn(a, b, c) {
       match net.search(canonical(a), c, target=canonical(b)).get(canonical(b)) {
         None => "null"
         Some(j) => ToJson::to_json(j).stringify()
